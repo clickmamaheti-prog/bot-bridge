@@ -36,7 +36,8 @@ const OWNER_JIDS = new Set([
 ]);
 // ===============================
 
-const BASE_DIR = process.env.WA_BOT_DIR || 'folder bot';
+const BASE_DIR = process.env.WA_BOT_DIR || __dirname;
+const WEBROOT = process.env.PUBLIC_DIR || path.join(BASE_DIR, 'shared');
 const IMAGES_DIR = path.join(BASE_DIR, 'images');
 const FILES_DIR = path.join(BASE_DIR, 'files');
 const JOBS_DIR = path.join(BASE_DIR, 'jobs');
@@ -293,7 +294,7 @@ async function startBot() {
   // atas ketiga folder ini; situs Kopi Senja (webroot index.html) tidak
   // disentuh karena bukan di dalam folder shared.
   startFileSweeper({
-    dirs: [FILES_DIR, IMAGES_DIR, '/var/www/web-ui/shared', SANDBOX_DIR],
+    dirs: [FILES_DIR, IMAGES_DIR, WEBROOT, SANDBOX_DIR],
     maxAgeMs: 24 * 60 * 60 * 1000,
     intervalMs: 60 * 60 * 1000,
     log: (m) => console.log('[sweeper]', m),
@@ -432,7 +433,7 @@ async function startBot() {
     sendImage: (jid, file, caption, quoted) => sendImageTracked(jid, file, caption, quoted),
     sendFile: (jid, file, caption, quoted) => sendFileTracked(jid, file, caption, quoted),
     filesDir: FILES_DIR,
-    webroot: process.env.PUBLIC_DIR || path.join(BASE_DIR, 'shared'),
+    webroot: WEBROOT,
     publicBase: process.env.PUBLIC_BASE_URL || '',
     logFile: path.join(BASE_DIR, 'delivery-log.jsonl')
   });

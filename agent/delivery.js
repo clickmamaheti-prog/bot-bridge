@@ -106,7 +106,7 @@ function createDelivery(opts) {
   const sendImage = opts.sendImage;   // async (jid, file, caption, quoted) -> { ok, error }
   const sendFile = opts.sendFile;     // async (jid, file, caption, quoted) -> { ok, error }
   const filesDir = opts.filesDir || '';
-  const webroot = opts.webroot || '/var/www/web-ui/shared';
+  const webroot = opts.webroot || path.join(__dirname, '..', 'shared');
   const publicBase = (opts.publicBase || '').replace(/\/$/, '');
   const logFile = opts.logFile || null;
   const verifyUrlOverride = opts.verifyUrl || null; // untuk tes: ganti cek HTTP nyata

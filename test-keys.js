@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const BOT_DIR = 'folder bot';
+const BOT_DIR = __dirname;
 for (const line of fs.readFileSync(path.join(BOT_DIR, '.env'), 'utf8').split('\n')) {
   const m = line.match(/^([A-Z_]+)="([^"]*)"$/);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2];

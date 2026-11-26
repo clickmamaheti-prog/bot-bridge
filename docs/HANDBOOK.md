@@ -159,6 +159,12 @@ the public copy back to the server.
    `test-peruser-model.js`, `test-peruser-prompt.js` (the live-API part
    skips without a real `.env`), `test-format.js`,
    `test-delivery.js`, `test-skill-scan.js`, `test-format-clean.js`.
+   Then boot-test the copy: copy `.env.example` to `.env` with dummy
+   values, run `./start.sh`, and confirm the log says `skills: 10 loaded
+   (10 available), errors: 0`. Kill the test bot and delete the test
+   `.env` and `auth/` afterwards. If skills load 0, a path is still a
+   placeholder instead of `__dirname` — fix it in the source, do not
+   work around it.
 5. Create the repo (public) through the GitHub API, then push with the
    Git Data API: blobs for large files, one tree, one commit, then
    update `refs/heads/main`. An empty repo rejects blob creation, so
