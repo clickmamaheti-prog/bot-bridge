@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Secrets — never commit
+.env
+.env.*
+!/.env.example
+
+# WhatsApp session + per-user data
+auth/
+auth.bak*
+history.json
+history-*.json
+memory.json
+memory-*.json
+delivery-log.jsonl
+
+# Generated files (served / swept after 24h)
+files/
+images/
+shared/
+
+# Logs, backups, archives
+*.log
+*.bak
+*.bak-*
+*.tar.gz
+
+# OS
+.DS_Store
+
+__pycache__/
+*.pyc

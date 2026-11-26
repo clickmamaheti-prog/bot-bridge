@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "servers": {
+    "metatech": {
+      "command": "node",
+      "args": ["agent/mcp-http-bridge.js"],
+      "env": { "MCP_HTTP_URL": "http://127.0.0.1:18084/mcp" },
+      "description": "Bot Bridge Tools MCP server (HTTP di 127.0.0.1:18084, via jembatan stdio)",
+      "permission": "external",
+      "allowed": true
+    }
+  }
+}
