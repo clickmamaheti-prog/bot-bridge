@@ -5,10 +5,14 @@
 // Anoman menagih harga list provider (0% markup untuk sebagian besar model);
 // respons chat menyertakan usage.cost (USD) — dicatat di stats agar biaya
 // per panggilan bisa dilacak. Retry 2x untuk 503/429.
+// Vision: model qwen3-vl-8b-instruct (bisa diubah lewat ANOMAN_VISION_MODEL)
+// dipakai rantai vision sebagai cadangan Moondream.
+const fs = require('fs');
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 const BASE = 'https://api.anoman.io/v1';
 const DEFAULT_MODEL = process.env.ANOMAN_MODEL || 'deepseek-v4-1-flash';
+const VISION_MODEL = process.env.ANOMAN_VISION_MODEL || 'qwen3-vl-8b-instruct';
 
 const stats = { calls: 0, ok: 0, fail: 0, totalCostUsd: 0, lastCostUsd: 0 };
 
@@ -63,8 +67,34 @@ async function chat({ messages, tools, model, apiKey }) {
   throw lastErr;
 }
 
+function imageDataUrl(imagePath) {
+  const buf = fs.readFileSync(imagePath);
+  const ext = (imagePath.split('.').pop() || 'jpg').toLowerCase();
+  const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
+  return `data:${mime};base64,${buf.toString('base64')}`;
+}
+
+// vision: antarmuka seragam rantai vision. Tanpa pertanyaan -> deskripsi
+// singkat; dengan pertanyaan -> jawab pertanyaan itu berdasarkan gambar.
+// Mengembalikan { text }.
+async function vision({ imagePath, question }) {
+  if (!imagePath || !fs.existsSync(imagePath)) throw new Error('File gambar tidak ditemukan: ' + (imagePath || ''));
+  const q = String(question || '').trim();
+  const text = q || 'Describe this image briefly.';
+  const r = await chat({
+    model: VISION_MODEL,
+    messages: [{ role: 'user', content: [
+      { type: 'text', text },
+      { type: 'image_url', image_url: { url: imageDataUrl(imagePath) } }
+    ] }]
+  });
+  const out = String(r.content || '').trim();
+  if (!out) throw new Error('Anoman vision tidak mengembalikan deskripsi.');
+  return { text: out };
+}
+
 module.exports = {
-  id: 'anoman', name: 'Anoman', capabilities: ['chat'],
-  available: () => !!apiKey(), chat, getStats,
-  defaultModel: DEFAULT_MODEL
+  id: 'anoman', name: 'Anoman', capabilities: ['chat', 'vision'],
+  available: () => !!apiKey(), chat, vision, getStats,
+  defaultModel: DEFAULT_MODEL, visionModel: VISION_MODEL
 };

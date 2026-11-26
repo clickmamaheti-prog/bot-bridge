@@ -197,8 +197,8 @@ async function runAgent({ userText, jid, altJid, deps }) {
   }
   // Gambar lampiran: user mengirim gambar lewat WhatsApp; bot mengunduhnya
   // dan menuliskan path-nya di pesan. Agent "melihat" gambar lewat tool
-  // describe_image (Moondream) dan "mengedit" lewat edit_image, bukan
-  // dengan menebak isinya.
+  // describe_image (rantai vision: Moondream -> Anoman -> Gemini) dan
+  // "mengedit" lewat edit_image, bukan dengan menebak isinya.
   systemParts.push([
     'Gambar lampiran: bila pesan user mengandung "[Gambar terlampir: <path>]", user mengirim sebuah gambar.',
     '- Untuk MELIHAT atau menjawab tentang gambar itu, pakai tool describe_image dengan path yang tertulis (persis sama). Tanpa pertanyaan: describe_image mendeskripsikan gambar. Dengan pertanyaan user: sertakan pertanyaan itu di argumen question.',
@@ -238,7 +238,7 @@ async function runAgent({ userText, jid, altJid, deps }) {
   };
 
   // Gambar lampiran: deskripsikan DULU secara deterministik lewat
-  // describe_image (Moondream) sebelum loop jalan. JANGAN andalkan
+  // describe_image (rantai vision) sebelum loop jalan. JANGAN andalkan
   // model chat untuk memanggil tool itu sendiri, model kecil
   // (Mistral via Cloudflare) terbukti mengarang deskripsi ("logo
   // Hello, World!") tanpa pernah memanggil describe_image, padahal

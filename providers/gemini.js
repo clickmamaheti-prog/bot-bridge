@@ -7,6 +7,7 @@ const BASE = 'https://generativelanguage.googleapis.com';
 const OPENAI_BASE = process.env.API_BASE_URL || `${BASE}/v1beta/openai`;
 const MODEL = process.env.MODEL || 'gemini-3.5-flash-lite';
 const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-image';
+const VISION_MODEL = process.env.GEMINI_VISION_MODEL || MODEL;
 
 function apiKey() { return process.env.API_KEY || ''; }
 function isRetryableStatus(s) { return s === 503 || s === 429; }
@@ -133,7 +134,33 @@ async function editImage({ imagePath, prompt, model }) {
   throw lastErr;
 }
 
+function imageDataUrl(imagePath) {
+  const buf = fs.readFileSync(imagePath);
+  const ext = (imagePath.split('.').pop() || 'jpg').toLowerCase();
+  const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
+  return `data:${mime};base64,${buf.toString('base64')}`;
+}
+
+// vision: antarmuka seragam rantai vision. Tanpa pertanyaan -> deskripsi
+// singkat; dengan pertanyaan -> jawab pertanyaan itu berdasarkan gambar.
+// Mengembalikan { text }.
+async function vision({ imagePath, question }) {
+  if (!imagePath || !fs.existsSync(imagePath)) throw new Error('File gambar tidak ditemukan: ' + (imagePath || ''));
+  const q = String(question || '').trim();
+  const text = q || 'Describe this image briefly.';
+  const r = await chat({
+    model: VISION_MODEL,
+    messages: [{ role: 'user', content: [
+      { type: 'text', text },
+      { type: 'image_url', image_url: { url: imageDataUrl(imagePath) } }
+    ] }]
+  });
+  const out = String(r.content || '').trim();
+  if (!out) throw new Error('Gemini vision tidak mengembalikan deskripsi.');
+  return { text: out };
+}
+
 module.exports = {
-  id: 'gemini', name: 'Gemini', capabilities: ['chat', 'image'],
-  available: () => !!apiKey(), chat, image, editImage
+  id: 'gemini', name: 'Gemini', capabilities: ['chat', 'image', 'vision'],
+  available: () => !!apiKey(), chat, image, editImage, vision
 };

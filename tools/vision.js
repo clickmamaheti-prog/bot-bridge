@@ -1,10 +1,12 @@
-// Tool describe_image: agen MELIHAT gambar lewat Moondream (vision).
-// Tanpa pertanyaan -> caption (deskripsi gambar). Dengan pertanyaan -> query
-// (jawab pertanyaan itu berdasarkan gambar). Gambar dibaca dari file lokal
-// (path lampiran pesan user). Key Moondream 1 + 2 di-rotate otomatis provider.
+// Tool describe_image: agen MELIHAT gambar lewat rantai vision multi-provider
+// (Moondream -> Anoman qwen3-vl-8b -> Gemini). Moondream tetap utama, TIDAK
+// diganti: provider yang limit/mati/down otomatis diganti provider
+// berikutnya di rantai. Tanpa pertanyaan -> deskripsi gambar. Dengan
+// pertanyaan -> jawab pertanyaan itu berdasarkan gambar. Gambar dibaca dari
+// file lokal (path lampiran pesan user).
 const fs = require('fs');
 const path = require('path');
-const moondream = require('../providers/moondream');
+const { visionWithFallback } = require('../providers');
 
 function resolveImagePath(image, ctx) {
   if (!image) return null;
@@ -13,7 +15,7 @@ function resolveImagePath(image, ctx) {
   if (fs.existsSync(inImages)) return inImages;
   const inFiles = path.join(ctx.filesDir || '', path.basename(String(image)));
   if (fs.existsSync(inFiles)) return inFiles;
-  return String(image); // biarkan provider yang memberi error "tidak ditemukan"
+  return String(image); // biarkan rantai vision yang memberi error "tidak ditemukan"
 }
 
 module.exports = {
@@ -27,19 +29,13 @@ module.exports = {
     },
     required: ['image']
   },
-  timeout: 90000, permission: 'external', provider: 'moondream', skill: 'image-generation',
+  timeout: 90000, permission: 'external', provider: 'vision', skill: 'image-generation',
   handler: async (args, ctx) => {
     const imagePath = resolveImagePath(args.image, ctx);
     if (!imagePath) return { ok: false, error: 'Path gambar tidak diberikan.' };
-    if (!moondream.available()) return { ok: false, error: 'Moondream belum dikonfigurasi (MOONDREAM_API_KEY).' };
     try {
-      const q = String(args.question || '').trim();
-      if (q) {
-        const r = await moondream.query({ imagePath, question: q });
-        return { ok: true, text: r.answer };
-      }
-      const r = await moondream.caption({ imagePath });
-      return { ok: true, text: r.caption };
+      const r = await visionWithFallback({ imagePath, question: args.question });
+      return { ok: true, text: r.text, provider: r.provider };
     } catch (e) {
       return { ok: false, error: (e.message || String(e)).slice(0, 300) };
     }

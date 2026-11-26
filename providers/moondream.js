@@ -102,7 +102,20 @@ async function chat({ messages, tools, model }) {
   return { content: msg.content || '', tool_calls: msg.tool_calls || null, raw: data };
 }
 
+// vision: antarmuka seragam rantai vision (Moondream -> Anoman -> Gemini).
+// Tanpa pertanyaan -> caption; dengan pertanyaan -> query.
+// Mengembalikan { text }.
+async function vision({ imagePath, question }) {
+  const q = String(question || '').trim();
+  if (q) {
+    const r = await query({ imagePath, question: q });
+    return { text: r.answer };
+  }
+  const r = await caption({ imagePath });
+  return { text: r.caption };
+}
+
 module.exports = {
   id: 'moondream', name: 'Moondream', capabilities: ['vision'],
-  available: () => !!apiKey(), chat, caption, query
+  available: () => !!apiKey(), chat, caption, query, vision
 };
