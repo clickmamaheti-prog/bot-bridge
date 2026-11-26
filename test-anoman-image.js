@@ -1,4 +1,4 @@
-// Tes rantai generate_image (Gemini -> Puter -> Anoman -> Pollinations).
+// Tes rantai generate_image (Anoman -> Gemini -> Puter -> Pollinations).
 // Provider di-stub, jadi tidak ada panggilan API nyata.
 // Jalankan: node test-anoman-image.js
 const fs = require('fs');
@@ -39,30 +39,30 @@ async function main() {
   ok('anoman punya capability image', anoman.capabilities.includes('image'));
   ok('anoman image model default flux-schnell', anoman.imageModel === 'flux-schnell', anoman.imageModel);
 
-  // 2. Gemini + Puter gagal -> Anoman ganti.
-  gemini.image = async () => { throw new Error('quota habis'); };
-  puter.image = async () => { throw new Error('kredit habis'); };
+  // 2. Anoman default: berhasil dipakai duluan, Gemini/Puter tidak dipanggil.
+  let geminiCalled = false, puterCalled = false;
   anoman.image = async () => fakeImg;
+  gemini.image = async () => { geminiCalled = true; return fakeImg; };
+  puter.image = async () => { puterCalled = true; return fakeImg; };
   pollinations.image = async () => { throw new Error('tidak boleh dipanggil'); };
   let r = await imageTools.generate_image.handler({ prompt: 'gunung meletus kartun' }, ctx);
-  ok('gemini+puter gagal -> anoman ganti', r.ok === true && r.provider === 'anoman' && fs.existsSync(r.file), JSON.stringify({ ok: r.ok, provider: r.provider }));
+  ok('anoman default dipakai duluan', r.ok === true && r.provider === 'anoman' && fs.existsSync(r.file), JSON.stringify({ ok: r.ok, provider: r.provider }));
+  ok('gemini dan puter tidak dipanggil bila anoman berhasil', geminiCalled === false && puterCalled === false);
 
-  // 3. Gemini berhasil -> dipakai, Anoman tidak dipanggil.
-  let anomanCalled = false;
+  // 3. Anoman gagal -> Gemini ganti.
+  anoman.image = async () => { throw new Error('503'); };
   gemini.image = async () => fakeImg;
   puter.image = async () => { throw new Error('tidak boleh dipanggil'); };
-  anoman.image = async () => { anomanCalled = true; return fakeImg; };
   r = await imageTools.generate_image.handler({ prompt: 'gunung meletus kartun' }, ctx);
-  ok('gemini berhasil dipakai', r.ok === true && r.provider === 'gemini', JSON.stringify({ ok: r.ok, provider: r.provider }));
-  ok('anoman tidak dipanggil bila gemini berhasil', anomanCalled === false);
+  ok('anoman gagal -> gemini ganti', r.ok === true && r.provider === 'gemini', JSON.stringify({ ok: r.ok, provider: r.provider }));
 
-  // 4. Anoman gagal -> Pollinations ganti.
+  // 4. Anoman + Gemini + Puter gagal -> Pollinations ganti.
+  anoman.image = async () => { throw new Error('403 not entitled'); };
   gemini.image = async () => { throw new Error('quota habis'); };
   puter.image = async () => { throw new Error('kredit habis'); };
-  anoman.image = async () => { throw new Error('403 not entitled'); };
   pollinations.image = async () => fakeImg;
   r = await imageTools.generate_image.handler({ prompt: 'gunung meletus kartun' }, ctx);
-  ok('anoman gagal -> pollinations ganti', r.ok === true && r.provider === 'pollinations', JSON.stringify({ ok: r.ok, provider: r.provider }));
+  ok('anoman+gemini+puter gagal -> pollinations ganti', r.ok === true && r.provider === 'pollinations', JSON.stringify({ ok: r.ok, provider: r.provider }));
 
   // 5. Semua gagal -> error menyebut semua provider.
   gemini.image = async () => { throw new Error('quota habis'); };
@@ -77,6 +77,16 @@ async function main() {
   gemini.image = async () => { called = true; return fakeImg; };
   r = await imageTools.generate_image.handler({ prompt: 'ab' }, ctx);
   ok('prompt pendek ditolak', r.ok === false && called === false, JSON.stringify(r));
+
+  // 7. Deteksi format dari magic bytes (Anoman bisa kembalikan JPEG
+  // walau diminta b64_json; jangan asumsikan PNG).
+  const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const jpgBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+  const webpBytes = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP')]);
+  ok('deteksi png', JSON.stringify(anoman.detectImageFormat(pngBytes)) === JSON.stringify({ ext: 'png', mime: 'image/png' }));
+  ok('deteksi jpg', JSON.stringify(anoman.detectImageFormat(jpgBytes)) === JSON.stringify({ ext: 'jpg', mime: 'image/jpeg' }));
+  ok('deteksi webp', JSON.stringify(anoman.detectImageFormat(webpBytes)) === JSON.stringify({ ext: 'webp', mime: 'image/webp' }));
+  ok('format tidak dikenal default png', anoman.detectImageFormat(Buffer.from('hello')).ext === 'png');
 
   restore();
   fs.rmSync(IMG_DIR, { recursive: true, force: true });

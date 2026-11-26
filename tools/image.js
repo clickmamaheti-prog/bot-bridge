@@ -1,6 +1,9 @@
 // Tool generate_image: buat gambar dari deskripsi teks.
 // Tool edit_image: edit gambar lampiran user dari instruksi teks.
-// Urutan provider generate: Gemini -> Puter -> Anoman -> Pollinations (gratis).
+// Urutan provider generate: Anoman -> Gemini -> Puter -> Pollinations.
+// Anoman (flux-schnell, Rp 71/gambar) adalah DEFAULT karena hasilnya paling
+// proper (model FLUX asli), bukan hasil acak. Gemini/Puter/Pollinations
+// hanya cadangan bila Anoman gagal.
 // Anoman (flux-schnell, Rp 71/gambar) HANYA untuk generate, BUKAN edit:
 // /v1/images/edits tidak ada dan field image di generations diabaikan.
 // Puter (txt2img / img2img) adalah edit gambar yang BENAR (bukan regenerate);
@@ -43,11 +46,18 @@ const generate_image = {
     },
     required: ['prompt']
   },
-  timeout: 120000, permission: 'external', provider: 'gemini', skill: 'image-generation',
+  timeout: 120000, permission: 'external', provider: 'anoman', skill: 'image-generation',
   handler: async (args, ctx) => {
     const prompt = String(args.prompt || '').trim();
     if (prompt.length < 3) return { ok: false, error: 'Deskripsi gambar terlalu pendek.' };
     const attempts = [];
+    if (anoman.available()) {
+      try {
+        const img = await anoman.image({ prompt, width: args.width || 1024, height: args.height || 1024 });
+        const file = saveImage(ctx, img);
+        return { ok: true, kind: 'image', file, caption: `Nih, gambar "${prompt}"`, provider: 'anoman' };
+      } catch (e) { attempts.push(`Anoman: ${e.message}`.slice(0, 150)); }
+    }
     if (gemini.available()) {
       try {
         const img = await gemini.image({ prompt });
@@ -61,13 +71,6 @@ const generate_image = {
         const file = saveImage(ctx, img);
         return { ok: true, kind: 'image', file, caption: `Nih, gambar "${prompt}"`, provider: 'puter' };
       } catch (e) { attempts.push(`Puter: ${e.message}`.slice(0, 150)); }
-    }
-    if (anoman.available()) {
-      try {
-        const img = await anoman.image({ prompt, width: args.width || 1024, height: args.height || 1024 });
-        const file = saveImage(ctx, img);
-        return { ok: true, kind: 'image', file, caption: `Nih, gambar "${prompt}"`, provider: 'anoman' };
-      } catch (e) { attempts.push(`Anoman: ${e.message}`.slice(0, 150)); }
     }
     try {
       const img = await pollinations.image({ prompt, width: args.width || 1024, height: args.height || 1024 });

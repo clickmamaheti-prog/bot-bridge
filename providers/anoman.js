@@ -158,6 +158,6 @@ async function image({ prompt, width, height, model }) {
 
 module.exports = {
   id: 'anoman', name: 'Anoman', capabilities: ['chat', 'vision', 'image'],
-  available: () => !!apiKey(), chat, vision, image, getStats,
+  available: () => !!apiKey(), chat, vision, image, getStats, detectImageFormat,
   defaultModel: DEFAULT_MODEL, visionModel: VISION_MODEL, imageModel: IMAGE_MODEL
 };
