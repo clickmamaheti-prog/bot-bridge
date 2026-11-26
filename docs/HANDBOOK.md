@@ -19,10 +19,12 @@ final answer. A short greeting after a long gap is a fresh conversation,
 not a continuation of an old topic.
 
 Provider chain for chat: Anoman (primary) → Puter / Claude → Gemini
-(fallback). Vision is Moondream: every incoming photo is described
-before the chat model answers, so an image edit is a real edit. Search
-is Exa + Firecrawl. Image generation and editing go Gemini → Puter →
-Pollinations; video goes Veo → Puter.
+(fallback). Vision is a multi-provider chain: Moondream (primary) →
+Anoman qwen3-vl-8b → Gemini. If one vision provider hits a limit or
+goes down, the next takes over automatically. Every incoming photo is
+described before the chat model answers, so an image edit is a real
+edit. Search is Exa + Firecrawl. Image generation and editing go
+Gemini → Puter → Pollinations; video goes Veo → Puter.
 
 ## 2. Layout
 
