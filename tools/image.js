@@ -1,6 +1,8 @@
 // Tool generate_image: buat gambar dari deskripsi teks.
 // Tool edit_image: edit gambar lampiran user dari instruksi teks.
-// Urutan provider: Gemini -> Puter -> Pollinations (gratis).
+// Urutan provider generate: Gemini -> Puter -> Anoman -> Pollinations (gratis).
+// Anoman (flux-schnell, Rp 71/gambar) HANYA untuk generate, BUKAN edit:
+// /v1/images/edits tidak ada dan field image di generations diabaikan.
 // Puter (txt2img / img2img) adalah edit gambar yang BENAR (bukan regenerate);
 // teruji: sepeda merah yang sama diubah jadi biru, komposisi tidak berubah.
 // Edit lewat Pollinations butuh URL publik gambar masukan (ctx.publishFile,
@@ -10,6 +12,7 @@ const path = require('path');
 const gemini = require('../providers/gemini');
 const pollinations = require('../providers/pollinations');
 const puter = require('../providers/puter');
+const anoman = require('../providers/anoman');
 
 function saveImage(ctx, img) {
   fs.mkdirSync(ctx.imagesDir, { recursive: true });
@@ -58,6 +61,13 @@ const generate_image = {
         const file = saveImage(ctx, img);
         return { ok: true, kind: 'image', file, caption: `Nih, gambar "${prompt}"`, provider: 'puter' };
       } catch (e) { attempts.push(`Puter: ${e.message}`.slice(0, 150)); }
+    }
+    if (anoman.available()) {
+      try {
+        const img = await anoman.image({ prompt, width: args.width || 1024, height: args.height || 1024 });
+        const file = saveImage(ctx, img);
+        return { ok: true, kind: 'image', file, caption: `Nih, gambar "${prompt}"`, provider: 'anoman' };
+      } catch (e) { attempts.push(`Anoman: ${e.message}`.slice(0, 150)); }
     }
     try {
       const img = await pollinations.image({ prompt, width: args.width || 1024, height: args.height || 1024 });
